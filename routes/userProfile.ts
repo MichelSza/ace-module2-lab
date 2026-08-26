@@ -58,7 +58,29 @@ export function getUserProfile () {
         if (!code) {
           throw new Error('Username is null')
         }
-        username = eval(code) // eslint-disable-line no-eval
+        const trimmed = code.trim()
+        if (
+          (trimmed.startsWith("'") && trimmed.endsWith("'") && trimmed.length >= 2) ||
+          (trimmed.startsWith('"') && trimmed.endsWith('"') && trimmed.length >= 2) ||
+          (trimmed.startsWith('`') && trimmed.endsWith('`') && trimmed.length >= 2)
+        ) {
+          const quote = trimmed[0]
+          let inner = trimmed.slice(1, -1)
+          if (quote === "'") {
+            inner = inner.replace(/\\'/g, "'")
+          } else if (quote === '"') {
+            inner = inner.replace(/\\"/g, '"')
+          } else if (quote === '`') {
+            inner = inner.replace(/\\`/g, '`')
+          }
+          inner = inner.replace(/\\\\/g, '\\')
+          if (inner.includes('#{') || inner.includes('!{')) {
+            throw new Error('Nested template injection detected')
+          }
+          username = inner
+        } else {
+          throw new Error('Invalid username pattern - only simple string literals are allowed')
+        }
       } catch (err) {
         username = '\\' + username
       }
